@@ -1,0 +1,6 @@
+venv/
+.venv/
+__pycache__/
+.env
+secret_key.txt
+old_interviews_backup.json

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Interview History</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>Interview History</h1>
+    <p class="sub">Open any finished interview to see its full report.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="filters">
+      <input class="input" id="search" placeholder="Search by major" aria-label="Search by major">
+      <select class="input" id="difficulty" aria-label="Difficulty">
+        <option value="">All difficulties</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
+      </select>
+    </div>
+    <section class="card" id="list">Loading...</section>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    const search = document.getElementById('search'), difficulty = document.getElementById('difficulty');
+    const load = () => run(async () => {
+      const params = new URLSearchParams({ search: search.value, difficulty: difficulty.value });
+      const { interviews } = await api('/my_interviews?' + params);
+      document.getElementById('list').innerHTML = interviews.length ? interviewTable(interviews) : '<p class="empty">No interviews found.</p>';
+    });
+    search.oninput = whenTypingStops(load);
+    difficulty.onchange = load;
+    loadPage().then(load);
+  </script>
+</body>
+</html>

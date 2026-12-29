@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Register</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header class="nav"><a class="nav-logo" href="/">Interviewy</a></header>
+  <main class="wrap narrow">
+    <h1>Create your account</h1>
+    <p class="sub">Practice interviews and track your progress.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <form id="form" class="card">
+      <div class="field"><label for="full_name">Full name</label><input class="input" id="full_name" required minlength="2" maxlength="100" autocomplete="name"></div>
+      <div class="field"><label for="email">Email</label><input class="input" type="email" id="email" required autocomplete="email"></div>
+      <div class="field"><label for="major">Major</label><input class="input" id="major" required minlength="2" maxlength="100" placeholder="For example: Computer Science"></div>
+      <div class="field"><label for="degree_level">Degree level</label>
+        <select class="input" id="degree_level" required>
+          <option value="" disabled selected>Choose one</option>
+          <option value="bachelors">Bachelor's</option>
+          <option value="masters">Master's</option>
+          <option value="mphil">MPhil</option>
+          <option value="phd">PhD</option>
+          <option value="other">Other</option>
+        </select></div>
+      <div class="field"><label for="password">Password (at least 8 characters)</label><input class="input" type="password" id="password" required minlength="8" maxlength="128" autocomplete="new-password"></div>
+      <div class="field"><label for="confirm">Password again</label><input class="input" type="password" id="confirm" required autocomplete="new-password"></div>
+      <button class="btn block">Create Account</button>
+    </form>
+    <p class="muted">Already registered? <a class="link" href="/login.html">Log in</a></p>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    $('form').onsubmit = (e) => {
+      e.preventDefault();
+      if ($('password').value !== $('confirm').value) return showMessage('The two passwords are different.', true);
+      run(async () => {
+        await api('/register', 'POST', {
+          full_name: $('full_name').value, email: $('email').value, major: $('major').value,
+          degree_level: $('degree_level').value, password: $('password').value
+        });
+        window.location.href = '/dashboard.html';
+      });
+    };
+  </script>
+</body>
+</html>

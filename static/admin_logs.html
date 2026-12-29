@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - System Logs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>System Logs</h1>
+    <p class="sub">The latest 200 events, recorded automatically by database triggers.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="filters"><select class="input" id="action" aria-label="Event type"><option value="">All events</option></select></div>
+    <section class="card" id="list">Loading...</section>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    const action = document.getElementById('action');
+    const load = async () => {
+      const { logs, actions } = await api('/admin/logs?' + new URLSearchParams({ action: action.value }));
+      if (action.options.length === 1) action.insertAdjacentHTML('beforeend', actions.map(a => `<option value="${esc(a)}">${esc(titleCase(a.toLowerCase()))}</option>`).join(''));
+      document.getElementById('list').innerHTML = logs.length ? `<div class="table-box"><table class="data-table"><tr><th>Time</th><th>Event</th><th>Details</th><th>By</th></tr>
+        ${logs.map(l => `<tr><td>${esc(l.created_at)}</td><td>${badge(l.action.toLowerCase())}</td><td>${esc(l.details)}</td><td>${esc(l.full_name || 'System')}</td></tr>`).join('')}</table></div>` : '<p class="empty">No events yet.</p>';
+    };
+    action.onchange = () => run(load);
+    run(async () => { await loadPage(); await load(); });
+  </script>
+</body>
+</html>

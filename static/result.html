@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Interviewy - Results</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="/style.css" rel="stylesheet"/>
+    <style>
+        body {
+            background: linear-gradient(145deg, rgba(0, 8, 18, 0.97) 0%, rgba(3, 12, 28, 0.92) 50%, rgba(0, 8, 18, 0.97) 100%);
+            background-blend-mode: multiply, normal;
+            animation: futuristicBackground 25s ease-in-out infinite alternate;
+            background-size: 250% 250%;
+        }
+        @keyframes futuristicBackground {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 100% 100%; }
+        }
+        .glassmorphic {
+            background: rgba(10, 20, 35, 0.65);
+            backdrop-filter: blur(15px) saturate(180%);
+            border: 1px solid rgba(0, 191, 255, 0.15);
+        }
+        .scrollbar-custom::-webkit-scrollbar { width: 6px; }
+        .scrollbar-custom::-webkit-scrollbar-track { background: rgba(0, 25, 50, 0.3); }
+        .scrollbar-custom::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, #00bbee, #0077bb); }
+        .resource-link {
+            color: #00d6ff;
+            text-decoration: underline;
+            word-break: break-all;
+        }
+        .resource-link:hover {
+            color: #34d399;
+        }
+        .home-btn-link {
+            color: inherit;
+            text-decoration: none;
+        }
+        .home-btn-link:visited {
+            color: inherit;
+        }
+    </style>
+</head>
+<body class="bg-[#000a1a] text-[#e0f2fe] font-sans">
+<div class="relative flex min-h-screen flex-col">
+    <header id="nav"></header>
+    <main class="flex-1 flex flex-col items-center py-8 px-4">
+        <div class="glassmorphic p-6 sm:p-10 rounded-lg w-full max-w-4xl">
+            <h2 class="text-3xl font-bold text-[#00d6ff] text-center mb-8">Your Interview Performance</h2>
+            <div class="mb-8 text-center">
+                <p id="nameDisplay" class="text-[#bbeeff]"></p>
+                <p id="scoreDisplay" class="text-2xl font-semibold text-[#e0f2fe]">Score: Loading...</p>
+                <p id="feedbackDisplay" class="text-lg text-[#bbeeff] mt-2">Feedback: Loading...</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-1 gap-6 mb-8">
+                <div id="strengthsBox" hidden class="bg-gray-800/50 p-4 rounded-lg">
+                    <h3 class="text-xl font-semibold text-[#00c6ff] mb-2">Strengths</h3>
+                    <p id="strengths" class="text-sm text-[#bbeeff]"></p>
+                </div>
+                <div id="weaknessesBox" hidden class="bg-gray-800/50 p-4 rounded-lg">
+                    <h3 class="text-xl font-semibold text-[#00c6ff] mb-2">Areas to Improve</h3>
+                    <p id="weaknesses" class="text-sm text-[#bbeeff]"></p>
+                </div>
+                <div class="bg-gray-800/50 p-4 rounded-lg">
+                    <h3 class="text-xl font-semibold text-[#00c6ff] mb-2">Recommended Resources</h3>
+                    <ul id="resourcesList" class="list-disc list-inside space-y-2 text-sm text-[#bbeeff]">
+                        <li>Loading...</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="bg-gray-800/50 p-4 rounded-lg mb-8">
+                <h3 class="text-xl font-semibold text-[#00c6ff] mb-2">Question Breakdown</h3>
+                <div id="questionsList" class="space-y-4 max-h-[50vh] overflow-y-auto scrollbar-custom pr-2">
+                    <p class="text-sm text-[#bbeeff]">Loading questions...</p>
+                </div>
+            </div>
+            <div class="flex flex-col items-center">
+                <div class="actions">
+                    <a id="downloadReportBtn" class="btn">Download PDF</a>
+                    <button id="emailReportBtn" class="btn plain" type="button">Email Me the Report</button>
+                    <a href="/history.html" class="btn plain" id="backBtn">Back to History</a>
+                </div>
+                <p id="pdfStatus" role="status" class="text-center mt-4 text-[#00bfff]"></p>
+            </div>
+        </div>
+    </main>
+</div>
+<script src="/common.js"></script>
+<script>
+const interviewId = new URLSearchParams(window.location.search).get('interviewId');
+const $ = id => document.getElementById(id);
+
+async function loadResults() {
+    const user = await loadPage();
+    let data;
+    try {
+        data = await api(`/interview_result?interview_id=${encodeURIComponent(interviewId || 0)}`);
+    } catch (err) {
+        if (err.data && err.data.in_progress) {
+            window.location.href = `int.html?interviewId=${encodeURIComponent(interviewId)}`;
+            return;
+        }
+        alert(err.message);
+        window.location.href = '/history.html';
+        return;
+    }
+    const isOwner = data.email === user.email;
+    $('nameDisplay').textContent = isOwner ? '' : `Report of ${data.name}`;
+    $('emailReportBtn').hidden = !isOwner || !data.can_email;
+    if (!isOwner) {   // an admin is viewing someone else's report
+        $('backBtn').href = '/admin_interviews.html';
+        $('backBtn').textContent = 'Back to Interviews';
+    }
+    $('scoreDisplay').textContent = `Score: ${data.score} / ${data.total_questions}` + (data.cheated ? ' (marked as cheating)' : '');
+    $('feedbackDisplay').textContent = `Feedback: ${data.feedback || "AI feedback is not available right now. Refresh this page in a minute."}`;
+    for (const key of ['strengths', 'weaknesses']) {
+        $(key).textContent = data[key] || '';
+        $(key + 'Box').hidden = !data[key];
+    }
+    $('resourcesList').innerHTML = data.resources.map(r => `<li>
+        <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="resource-link">${esc(r.title)}</a>
+        <span class="ml-1 text-[#8cf5e8]">${esc(r.description)}</span></li>`).join('')
+        || '<li>No suggestions available. See the Study Resources page.</li>';
+    $('questionsList').innerHTML = data.questions.map((q, idx) => `
+        <div class="bg-gray-900/30 p-3 rounded">
+            <p class="text-sm font-medium text-[#e0f2fe]">Question ${idx + 1}: ${esc(q.question_text)}</p>
+            <p class="text-xs text-[#bbeeff] mt-1">Your Answer: ${esc(q.user_answer || '[No answer]')}</p>
+            <p class="text-xs text-[#bbeeff] mt-1">Model Answer: ${esc(q.answer)}</p>
+            ${q.feedback ? `<p class="text-xs text-[#bbeeff] mt-1">AI Feedback: ${esc(q.feedback)}</p>` : ''}
+            <p class="text-xs text-[#00c6ff] mt-1">Points: ${q.points || 0}</p>
+        </div>`).join('');
+    $('downloadReportBtn').href = `/api/download_pdf?interview_id=${encodeURIComponent(interviewId)}`;
+}
+
+$('emailReportBtn').onclick = async () => {
+    $('emailReportBtn').disabled = true;
+    $('pdfStatus').textContent = 'Sending the report...';
+    try {
+        $('pdfStatus').textContent = (await api('/generate_pdf', 'POST', { interview_id: interviewId })).message;
+    } catch (err) {
+        $('pdfStatus').textContent = err.message;
+    }
+    $('emailReportBtn').disabled = false;
+};
+
+window.addEventListener('DOMContentLoaded', () => loadResults().catch(() => {}));
+</script>
+</body>
+</html>

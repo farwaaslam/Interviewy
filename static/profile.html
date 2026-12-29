@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Profile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>My Profile</h1>
+    <p class="sub">Keep your details up to date.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="two">
+      <form id="profileForm" class="card"><h2>Personal details</h2>
+        <div class="field"><label for="email">Email (cannot be changed)</label><input class="input" id="email" disabled></div>
+        <div class="field"><label for="full_name">Full name</label><input class="input" id="full_name" required minlength="2" maxlength="100"></div>
+        <div class="field"><label for="major">Major</label><input class="input" id="major" required minlength="2" maxlength="100"></div>
+        <div class="field"><label for="degree_level">Degree level</label><select class="input" id="degree_level" required>
+          <option value="" disabled selected>Choose one</option>
+          <option value="bachelors">Bachelor's</option>
+          <option value="masters">Master's</option>
+          <option value="mphil">MPhil</option>
+          <option value="phd">PhD</option>
+          <option value="other">Other</option>
+        </select></div>
+        <button class="btn">Save Changes</button>
+      </form>
+      <form id="passwordForm" class="card"><h2>Change password</h2>
+        <div class="field"><label for="current">Current password</label><input class="input" type="password" id="current" required autocomplete="current-password"></div>
+        <div class="field"><label for="newpass">New password (at least 8 characters)</label><input class="input" type="password" id="newpass" required minlength="8" maxlength="128" autocomplete="new-password"></div>
+        <button class="btn">Change Password</button>
+      </form>
+    </div>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    run(async () => {
+      const user = await loadPage();
+      for (const key of ['email', 'full_name', 'major', 'degree_level']) $(key).value = user[key] || '';
+    });
+    $('profileForm').onsubmit = (e) => {
+      e.preventDefault();
+      run(() => api('/profile', 'PUT', { full_name: $('full_name').value, major: $('major').value, degree_level: $('degree_level').value }));
+    };
+    $('passwordForm').onsubmit = async (e) => {
+      e.preventDefault();
+      if (await run(() => api('/change_password', 'POST', { current_password: $('current').value, new_password: $('newpass').value }))) e.target.reset();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Interview Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>Interview Management</h1>
+    <p class="sub">View reports or delete interview records.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="filters"><input class="input" id="search" placeholder="Search by user or major" aria-label="Search interviews">
+      <select class="input" id="status" aria-label="Status"><option value="">All statuses</option><option value="completed">Completed</option><option value="in_progress">In Progress</option><option value="cheated">Cheated</option></select></div>
+    <section class="card" id="list">Loading...</section>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    const search = document.getElementById('search'), statusBox = document.getElementById('status'), list = document.getElementById('list');
+    const load = async () => {
+      const { interviews } = await api('/admin/interviews?' + new URLSearchParams({ search: search.value, status: statusBox.value }));
+      list.innerHTML = interviews.length ? `<div class="table-box"><table class="data-table">
+        <tr><th>#</th><th>User</th><th>Major</th><th>Difficulty</th><th>Score</th><th>Status</th><th>Date</th><th></th></tr>
+        ${interviews.map(i => `<tr><td>${i.id}</td><td>${esc(i.full_name)}</td><td>${esc(titleCase(i.major))}</td><td>${esc(titleCase(i.difficulty))}</td>
+          <td>${i.score} / ${i.total_questions}</td><td>${badge(i.status)}</td><td>${esc(i.datetime)}</td>
+          <td><div class="actions">${i.status === 'in_progress' ? '' : `<a class="btn plain small" href="/result.html?interviewId=${i.id}">View</a>`}
+          <button class="btn red small" data-id="${i.id}">Delete</button></div></td></tr>`).join('')}</table></div>` : '<p class="empty">No interviews found.</p>';
+    };
+    search.oninput = whenTypingStops(() => run(load));
+    statusBox.onchange = () => run(load);
+    list.onclick = async (e) => {
+      if (!e.target.dataset.id || !confirm('Delete this interview with all its questions and chat? This cannot be undone.')) return;
+      if (await run(() => api('/admin/interviews/' + e.target.dataset.id, 'DELETE'))) load();
+    };
+    run(async () => { await loadPage(); await load(); });
+  </script>
+</body>
+</html>

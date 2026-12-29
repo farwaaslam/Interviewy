@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Study Resources</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>Study Resources</h1>
+    <p class="sub">Links chosen by the admin to help you prepare.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="filters">
+      <input class="input" id="search" placeholder="Search resources" aria-label="Search resources">
+      <select class="input" id="category" aria-label="Category"><option value="">All categories</option></select>
+    </div>
+    <div class="two" id="list"></div>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    const search = document.getElementById('search'), category = document.getElementById('category');
+    const load = () => run(async () => {
+      const { resources } = await api('/resources?' + new URLSearchParams({ search: search.value, category_id: category.value }));
+      document.getElementById('list').innerHTML = resources.map(r => `<section class="card"><span class="badge">${esc(r.category)}</span>
+        <h2 style="margin-top:.7rem">${esc(r.title)}</h2><p class="muted">${esc(r.description)}</p>
+        <a class="btn small" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open</a></section>`).join('') || '<p class="empty">No resources found.</p>';
+    });
+    search.oninput = whenTypingStops(load);
+    category.onchange = load;
+    run(async () => {
+      await loadPage();
+      const { categories } = await api('/categories');
+      category.insertAdjacentHTML('beforeend', categories.map(c => `<option value="${c.id}">${esc(c.name)} (${c.total})</option>`).join(''));
+      load();
+    });
+  </script>
+</body>
+</html>

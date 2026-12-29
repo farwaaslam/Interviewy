@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header class="nav"><a class="nav-logo" href="/">Interviewy</a></header>
+  <main class="wrap narrow">
+    <h1>Welcome back</h1>
+    <p class="sub">Log in to continue your interview practice.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <form id="form" class="card">
+      <div class="field"><label for="email">Email</label><input class="input" type="email" id="email" required autocomplete="email"></div>
+      <div class="field"><label for="password">Password</label><input class="input" type="password" id="password" required autocomplete="current-password"></div>
+      <button class="btn block">Log In</button>
+    </form>
+    <button class="btn plain block" type="button" onclick="tryDemo(this)">Try Demo (no account needed)</button>
+    <p class="muted">New here? <a class="link" href="/register.html">Create an account</a></p>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    document.getElementById('form').onsubmit = (e) => {
+      e.preventDefault();
+      run(async () => {
+        const data = await api('/login', 'POST', { email: email.value, password: password.value });
+        window.location.href = data.role === 'admin' ? '/admin_dashboard.html' : '/dashboard.html';
+      });
+    };
+  </script>
+</body>
+</html>

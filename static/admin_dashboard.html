@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>Admin Dashboard</h1>
+    <p class="sub">Reports and analytics for the whole application.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="cards" id="stats"></div>
+    <div class="two">
+      <section class="card"><h2>Average score by difficulty</h2><div id="difficulty"></div></section>
+      <section class="card"><h2>Most practiced majors (interviews)</h2><div id="majors"></div></section>
+    </div>
+    <section class="card"><h2>Top users</h2><div id="top"></div></section>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    run(async () => {
+      await loadPage();
+      const data = await api('/admin/stats');
+      const s = data.stats;
+      document.getElementById('stats').innerHTML = statCards([
+        ['Users', s.total_users], ['Blocked users', s.blocked_users], ['Interviews', s.total_interviews],
+        ['Marked as cheating', s.cheated_interviews], ['Average score', s.average_percentage === null ? '-' : s.average_percentage + '%'],
+        ['Feedback waiting', s.pending_feedback]]);
+      document.getElementById('difficulty').innerHTML = bars(data.by_difficulty, '%', 100);
+      document.getElementById('majors').innerHTML = bars(data.by_major, '');
+      document.getElementById('top').innerHTML = data.top_users.length ? `<div class="table-box"><table class="data-table">
+        <tr><th>Name</th><th>Interviews</th><th>Average</th></tr>${data.top_users.map(u =>
+          `<tr><td>${esc(u.full_name)}</td><td>${u.total_interviews}</td><td>${u.average_percentage}%</td></tr>`).join('')}</table></div>` : '<p class="empty">No data yet.</p>';
+    });
+  </script>
+</body>
+</html>

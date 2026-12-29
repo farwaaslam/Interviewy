@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>Dashboard</h1>
+    <p class="sub" id="welcome">Loading...</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="cards" id="stats"></div>
+    <div class="two">
+      <section class="card"><h2>Average score by difficulty</h2><div id="chart"></div></section>
+      <section class="card"><h2>Quick actions</h2>
+        <div class="actions">
+          <a class="btn" href="/home.html">Start New Interview</a>
+          <a class="btn plain" href="/history.html">View History</a>
+          <a class="btn plain" href="/resources.html">Study Resources</a>
+        </div></section>
+    </div>
+    <section class="card"><h2>Recent interviews</h2><div id="recent"></div></section>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    run(async () => {
+      const user = await loadPage();
+      document.getElementById('welcome').textContent = `Welcome, ${user.full_name}!`;
+      const data = await api('/dashboard');
+      const s = data.stats;
+      const percent = v => v === null ? '-' : v + '%';
+      document.getElementById('stats').innerHTML = statCards([
+        ['Interviews finished', s.total_interviews], ['Average score', percent(s.average_percentage)],
+        ['Best score', percent(s.best_percentage)], ['Level', s.performance_level]]);
+      document.getElementById('chart').innerHTML = bars(data.by_difficulty, '%', 100);
+      document.getElementById('recent').innerHTML = data.recent.length ? interviewTable(data.recent)
+        : '<p class="empty">No interviews yet. Start your first one!</p>';
+    });
+  </script>
+</body>
+</html>

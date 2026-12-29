@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Content Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>Content Management</h1>
+    <p class="sub">Add, edit and delete the study resources that users see.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="two">
+      <form id="form" class="card"><h2 id="formTitle">Add resource</h2>
+        <div class="field"><label for="title">Title</label><input class="input" id="title" required minlength="2" maxlength="255"></div>
+        <div class="field"><label for="url">Link</label><input class="input" type="url" id="url" required placeholder="https://"></div>
+        <div class="field"><label for="category">Category</label><select class="input" id="category" required></select></div>
+        <div class="field"><label for="description">Description</label><input class="input" id="description" maxlength="500"></div>
+        <div class="actions"><button class="btn" id="saveBtn">Add Resource</button><button class="btn plain" type="button" id="cancelBtn" hidden>Cancel</button></div>
+      </form>
+      <form id="categoryForm" class="card"><h2>Add category</h2>
+        <div class="field"><label for="categoryName">Category name</label><input class="input" id="categoryName" required minlength="2" maxlength="100"></div>
+        <button class="btn">Add Category</button>
+      </form>
+    </div>
+    <div class="filters"><input class="input" id="search" placeholder="Search resources" aria-label="Search resources"></div>
+    <section class="card" id="list">Loading...</section>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    let rows = [], editId = null;
+    const loadCategories = async () => {
+      const { categories } = await api('/categories');
+      $('category').innerHTML = categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    };
+    const load = async () => {
+      rows = (await api('/resources?' + new URLSearchParams({ search: $('search').value }))).resources;
+      $('list').innerHTML = rows.length ? `<div class="table-box"><table class="data-table"><tr><th>Title</th><th>Category</th><th>Description</th><th></th></tr>
+        ${rows.map(r => `<tr><td><a class="link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></td><td>${esc(r.category)}</td><td>${esc(r.description)}</td>
+          <td><div class="actions"><button class="btn plain small" data-edit="${r.id}">Edit</button><button class="btn red small" data-delete="${r.id}">Delete</button></div></td></tr>`).join('')}</table></div>` : '<p class="empty">No resources found.</p>';
+    };
+    const setForm = (r) => {
+      editId = r ? r.id : null;
+      $('title').value = r ? r.title : '';
+      $('url').value = r ? r.url : '';
+      $('description').value = r ? r.description || '' : '';
+      if (r) $('category').value = r.category_id;
+      $('formTitle').textContent = r ? 'Edit resource' : 'Add resource';
+      $('saveBtn').textContent = r ? 'Save Changes' : 'Add Resource';
+      $('cancelBtn').hidden = !r;
+    };
+    $('cancelBtn').onclick = () => setForm(null);
+    $('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const body = { title: $('title').value, url: $('url').value, category_id: $('category').value, description: $('description').value };
+      if (await run(() => api('/admin/resources' + (editId ? '/' + editId : ''), editId ? 'PUT' : 'POST', body))) { setForm(null); load(); }
+    };
+    $('categoryForm').onsubmit = async (e) => {
+      e.preventDefault();
+      if (await run(() => api('/admin/categories', 'POST', { name: $('categoryName').value }))) { e.target.reset(); loadCategories(); }
+    };
+    $('list').onclick = async (e) => {
+      const d = e.target.dataset;
+      if (d.edit) { setForm(rows.find(r => r.id == d.edit)); $('form').scrollIntoView(); }
+      if (d.delete && confirm('Delete this resource?') && await run(() => api('/admin/resources/' + d.delete, 'DELETE'))) { setForm(null); load(); }
+    };
+    $('search').oninput = whenTypingStops(() => run(load));
+    run(async () => { await loadPage(); await loadCategories(); await load(); });
+  </script>
+</body>
+</html>

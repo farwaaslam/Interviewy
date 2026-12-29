@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - User Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>User Management</h1>
+    <p class="sub">Search users, and block or unblock accounts.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="filters"><input class="input" id="search" placeholder="Search by name or email" aria-label="Search users"></div>
+    <section class="card" id="list">Loading...</section>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    const search = document.getElementById('search'), list = document.getElementById('list');
+    const load = async () => {
+      const { users } = await api('/admin/users?' + new URLSearchParams({ search: search.value }));
+      list.innerHTML = users.length ? `<div class="table-box"><table class="data-table">
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Interviews</th><th>Average</th><th>Status</th><th></th></tr>
+        ${users.map(u => `<tr><td>${esc(u.full_name)}</td><td>${esc(u.email)}</td><td>${esc(titleCase(u.role))}</td><td>${esc(u.created_at)}</td>
+          <td>${u.total_interviews}</td><td>${u.average_percentage === null ? '-' : u.average_percentage + '%'}</td><td>${badge(u.status)}</td>
+          <td>${u.role === 'admin' ? '' : `<button class="btn small ${u.status === 'active' ? 'red' : ''}" data-id="${u.user_id}" data-status="${u.status === 'active' ? 'blocked' : 'active'}">${u.status === 'active' ? 'Block' : 'Unblock'}</button>`}</td></tr>`).join('')}
+        </table></div>` : '<p class="empty">No users found.</p>';
+    };
+    search.oninput = whenTypingStops(() => run(load));
+    list.onclick = async (e) => {
+      const { id, status } = e.target.dataset;
+      if (!id || (status === 'blocked' && !confirm('Block this user?'))) return;
+      if (await run(() => api(`/admin/users/${id}/status`, 'PUT', { status }))) load();
+    };
+    run(async () => { await loadPage(); await load(); });
+  </script>
+</body>
+</html>

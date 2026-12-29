@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Feedback Approval</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>Feedback Approval</h1>
+    <p class="sub">Approved feedback is shown on the landing page.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="filters"><select class="input" id="status" aria-label="Status"><option value="">All feedback</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
+    <section class="card" id="list">Loading...</section>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    const statusBox = document.getElementById('status'), list = document.getElementById('list');
+    const load = async () => {
+      const { feedback } = await api('/admin/feedback?' + new URLSearchParams({ status: statusBox.value }));
+      list.innerHTML = feedback.length ? `<div class="table-box"><table class="data-table"><tr><th>User</th><th>Rating</th><th>Comment</th><th>Date</th><th>Status</th><th></th></tr>
+        ${feedback.map(f => `<tr><td>${esc(f.full_name)}</td><td>${stars(f.rating)}</td><td>${esc(f.comment)}</td><td>${esc(f.created_at)}</td><td>${badge(f.status)}</td>
+          <td><div class="actions">${f.status === 'approved' ? '' : `<button class="btn small" data-id="${f.id}" data-status="approved">Approve</button>`}
+          ${f.status === 'rejected' ? '' : `<button class="btn red small" data-id="${f.id}" data-status="rejected">Reject</button>`}</div></td></tr>`).join('')}</table></div>` : '<p class="empty">No feedback found.</p>';
+    };
+    statusBox.onchange = () => run(load);
+    list.onclick = async (e) => {
+      const { id, status } = e.target.dataset;
+      if (id && await run(() => api(`/admin/feedback/${id}/status`, 'PUT', { status }))) load();
+    };
+    run(async () => { await loadPage(); await load(); });
+  </script>
+</body>
+</html>

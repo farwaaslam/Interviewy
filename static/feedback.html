@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Interviewy - Feedback</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet"/>
+  <link href="/style.css" rel="stylesheet"/>
+</head>
+<body class="page">
+  <header id="nav"></header>
+  <main class="wrap">
+    <h1>Feedback</h1>
+    <p class="sub">Tell us about your experience. Approved feedback appears on the landing page with your name.</p>
+    <div id="message" class="message" role="status" hidden></div>
+    <div class="two">
+      <form id="form" class="card"><h2>Give feedback</h2>
+        <div class="field"><label for="rating">Rating</label><select class="input" id="rating" required>
+          <option value="" disabled selected>Choose one</option><option value="5">5 - Excellent</option><option value="4">4 - Good</option><option value="3">3 - Okay</option><option value="2">2 - Poor</option><option value="1">1 - Very poor</option></select></div>
+        <div class="field"><label for="comment">Comment</label><textarea class="input" id="comment" rows="4" required minlength="5" maxlength="1000"></textarea></div>
+        <button class="btn">Send Feedback</button>
+      </form>
+      <section class="card"><h2>My feedback</h2><div id="list"></div></section>
+    </div>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    const list = document.getElementById('list');
+    const load = async () => {
+      const { feedback } = await api('/feedback');
+      list.innerHTML = feedback.map(f => `<div style="border-bottom:1px solid #223052;padding:.7rem 0">
+        ${stars(f.rating)} ${badge(f.status)}<p>${esc(f.comment)}</p>
+        <div class="actions"><span class="muted">${esc(f.created_at)}</span><button class="btn red small" data-id="${f.id}">Delete</button></div></div>`).join('') || '<p class="empty">You have not sent any feedback yet.</p>';
+    };
+    document.getElementById('form').onsubmit = async (e) => {
+      e.preventDefault();
+      if (await run(() => api('/feedback', 'POST', { rating: Number(rating.value), comment: comment.value }))) { e.target.reset(); load(); }
+    };
+    list.onclick = async (e) => {
+      if (!e.target.dataset.id || !confirm('Delete this feedback?')) return;
+      if (await run(() => api('/feedback/' + e.target.dataset.id, 'DELETE'))) load();
+    };
+    run(async () => { await loadPage(); await load(); });
+  </script>
+</body>
+</html>
